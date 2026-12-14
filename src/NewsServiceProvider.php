@@ -7,13 +7,14 @@ namespace Moox\News;
 use Filament\Support\Facades\FilamentView;
 use Filament\Tables\View\TablesRenderHook;
 use Illuminate\Support\Facades\Blade;
-use Moox\News\Moox\Entities\News\News\Pages\ListNews;
+use Moox\Audit\Support\AuditPackageRegistry;
+use Moox\Core\MooxServiceProvider;
+use Moox\News\Resources\News\Pages\ListNews;
 use Spatie\LaravelPackageTools\Package;
-use Spatie\LaravelPackageTools\PackageServiceProvider;
 
-class NewsServiceProvider extends PackageServiceProvider
+class NewsServiceProvider extends MooxServiceProvider
 {
-    public function configurePackage(Package $package): void
+    public function configureMoox(Package $package): void
     {
         $package
             ->name('news')
@@ -30,5 +31,13 @@ class NewsServiceProvider extends PackageServiceProvider
             fn (): string => Blade::render('@include("localization::lang-selector")'),
             scopes: ListNews::class
         );
+
+        if (
+            class_exists(AuditPackageRegistry::class)
+            && config('audit.enabled', true)
+            && config('news.audit.enabled', true)
+        ) {
+            AuditPackageRegistry::register('news', config('news.audit', []));
+        }
     }
 }

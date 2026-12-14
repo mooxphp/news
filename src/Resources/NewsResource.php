@@ -1,6 +1,6 @@
 <?php
 
-namespace Moox\News\Moox\Entities\News\News;
+namespace Moox\News\Resources;
 
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -18,17 +18,25 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Validation\Rules\Unique;
 use Moox\Core\Entities\Items\Draft\BaseDraftResource;
+use Moox\Core\Support\Resources\Concerns\HasScopedChildResource;
+use Moox\Core\Traits\InteractsWithAuditResourceRelations;
 use Moox\Core\Traits\Tabs\HasResourceTabs;
 use Moox\Core\Traits\Taxonomy\HasResourceTaxonomy;
 use Moox\Localization\Filament\Tables\Columns\TranslationColumn;
 use Moox\Media\Forms\Components\MediaPicker;
 use Moox\News\Models\News;
+use Moox\News\Resources\News\Pages\CreateNews;
+use Moox\News\Resources\News\Pages\EditNews;
+use Moox\News\Resources\News\Pages\ListNews;
+use Moox\News\Resources\News\Pages\ViewNews;
 use Moox\Slug\Forms\Components\TitleWithSlugInput;
 
 class NewsResource extends BaseDraftResource
 {
     use HasResourceTabs;
     use HasResourceTaxonomy;
+    use HasScopedChildResource;
+    use InteractsWithAuditResourceRelations;
 
     protected static ?string $model = News::class;
 
@@ -44,17 +52,12 @@ class NewsResource extends BaseDraftResource
         return config('news.resources.news.plural');
     }
 
-    public static function getNavigationLabel(): string
-    {
-        return config('news.resources.news.plural');
-    }
-
     public static function getBreadcrumb(): string
     {
         return config('news.resources.news.single');
     }
 
-    public static function getNavigationGroup(): ?string
+    protected static function resolveDefaultNavigationGroup(): ?string
     {
         return config('news.navigation_group');
     }
@@ -121,6 +124,7 @@ class NewsResource extends BaseDraftResource
                             Section::make('')
                                 ->schema([
                                     static::getTypeSelect(),
+                                    static::getScopeSelectField(),
                                     static::getTranslationStatusSelect(),
                                     static::getPublishDateField(),
                                     static::getUnpublishDateField(),
@@ -168,6 +172,7 @@ class NewsResource extends BaseDraftResource
                     ->label(__('core::core.active'))
                     ->boolean()
                     ->sortable(),
+                static::getScopeTableColumn(),
                 TextColumn::make('excerpt')
                     ->label(__('core::core.excerpt'))
                     ->limit(50)
@@ -222,10 +227,10 @@ class NewsResource extends BaseDraftResource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListNews::route('/'),
-            'create' => Pages\CreateNews::route('/create'),
-            'edit' => Pages\EditNews::route('/{record}/edit'),
-            'view' => Pages\ViewNews::route('/{record}'),
+            'index' => ListNews::route('/'),
+            'create' => CreateNews::route('/create'),
+            'edit' => EditNews::route('/{record}/edit'),
+            'view' => ViewNews::route('/{record}'),
         ];
     }
 

@@ -1,5 +1,15 @@
 <?php
 
+use Moox\Category\Models\Category;
+use Moox\Category\Resources\CategoryResource;
+use Moox\Media\Resources\MediaResource;
+use Moox\News\Models\News;
+use Moox\News\Models\NewsTranslation;
+use Moox\News\Resources\NewsResource;
+use Moox\Tag\Forms\TaxonomyCreateForm;
+use Moox\Tag\Models\Tag;
+use Moox\Tag\Resources\TagResource;
+
 /*
 |--------------------------------------------------------------------------
 | Moox Configuration
@@ -66,7 +76,28 @@ return [
                         ],
                     ],
                 ],
+            ],
 
+            'scopes' => [
+                'allowed' => [
+                    'media' => [
+                        'resource' => MediaResource::class,
+                    ],
+                    'tag' => [
+                        'resource' => TagResource::class,
+                    ],
+                    'category' => [
+                        'resource' => CategoryResource::class,
+                    ],
+                ],
+                'registry' => [
+                    'origins' => [
+                        'news' => News::class,
+                    ],
+                    'sources' => [
+                        'news' => News::class,
+                    ],
+                ],
             ],
         ],
     ],
@@ -75,22 +106,22 @@ return [
     'taxonomies' => [
         'category' => [
             'label' => 'trans//core::core.category',
-            'model' => \Moox\Category\Models\Category::class,
+            'model' => Category::class,
             'table' => 'categorizables',
             'relationship' => 'categorizable',
             'foreignKey' => 'categorizable_id',
             'relatedKey' => 'category_id',
-            'createForm' => \Moox\Category\Moox\Entities\Categories\Category\Forms\TaxonomyCreateForm::class,
+            'createForm' => Moox\Category\Forms\TaxonomyCreateForm::class,
             'hierarchical' => true,
         ],
         'tag' => [
             'label' => 'trans//core::core.tag',
-            'model' => \Moox\Tag\Models\Tag::class,
+            'model' => Tag::class,
             'table' => 'taggables',
             'relationship' => 'taggable',
             'foreignKey' => 'taggable_id',
             'relatedKey' => 'tag_id',
-            'createForm' => \Moox\Tag\Forms\TaxonomyCreateForm::class,
+            'createForm' => TaxonomyCreateForm::class,
             'hierarchical' => false,
         ],
     ],
@@ -109,4 +140,54 @@ return [
     |
     */
     'navigation_group' => 'CMS',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Audit defaults
+    |--------------------------------------------------------------------------
+    |
+    | Registered with moox/audit when installed. Override in config/audit.php.
+    | Disable this package: set enabled => false (or AUDIT_ENABLED=false globally).
+    |
+    */
+
+    'audit' => [
+        'enabled' => true,
+        'models' => [
+            News::class => [
+                'preset' => 'draft_main',
+                'log_name' => 'news',
+                'attributes' => [
+                    'is_active',
+                    'status',
+                    'scope',
+                    'type',
+                    'color',
+                    'due_at',
+                ],
+            ],
+            NewsTranslation::class => [
+                'preset' => 'draft_translation',
+                'log_name' => 'news',
+                'attributes' => [
+                    'title',
+                    'slug',
+                    'permalink',
+                    'description',
+                    'content',
+                    'translation_status',
+                    'author_id',
+                    'author_type',
+                ],
+            ],
+        ],
+        'filament' => [
+            NewsResource::class => [
+                'owner_model' => News::class,
+                'aggregate_subjects' => [
+                    NewsTranslation::class => 'translations',
+                ],
+            ],
+        ],
+    ],
 ];
